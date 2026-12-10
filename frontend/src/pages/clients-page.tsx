@@ -121,6 +121,17 @@ export default function ClientsPage({ status = "ACTIVE" }: ClientsPageProps) {
     },
     onError: (error) => toast(error.message, "error")
   });
+  const moveToCapture = useMutation({
+    mutationFn: (clientId: string) => api.post<unknown>(`/clients/${clientId}/move-to-capture`, {}),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["clients"] });
+      void queryClient.invalidateQueries({ queryKey: ["crm-leads"] });
+      void queryClient.invalidateQueries({ queryKey: ["crm-lead-cities"] });
+      void queryClient.invalidateQueries({ queryKey: ["crm-lead-stats"] });
+      toast("Possivel cliente devolvido para captacao.");
+    },
+    onError: (error) => toast(error.message, "error")
+  });
   const activateClient = useMutation({
     mutationFn: (clientId: string) => api.post<Client>(`/clients/${clientId}/activate`, {}),
     onSuccess: () => {
@@ -179,7 +190,7 @@ export default function ClientsPage({ status = "ACTIVE" }: ClientsPageProps) {
                   <p>{currency(Number(client.expectedValue ?? 0))}</p>
                 </div>
                 <div className="mt-4 flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
-                  {isProspect ? <Button variant="outline" size="sm" onClick={() => activateClient.mutate(client.id)} disabled={activateClient.isPending} aria-label="Ativar cliente"><UserCheck size={17} /> Contrato fechado</Button> : <Button variant="outline" size="sm" onClick={() => moveToProspecting.mutate(client.id)} disabled={moveToProspecting.isPending} aria-label="Voltar para captacao"><UserPlus size={17} /> Captacao</Button>}
+                  {isProspect ? <><Button variant="outline" size="sm" onClick={() => moveToCapture.mutate(client.id)} disabled={moveToCapture.isPending} aria-label="Devolver para captacao"><UserPlus size={17} /> Captacao</Button><Button variant="outline" size="sm" onClick={() => activateClient.mutate(client.id)} disabled={activateClient.isPending} aria-label="Ativar cliente"><UserCheck size={17} /> Contrato fechado</Button></> : <Button variant="outline" size="sm" onClick={() => moveToProspecting.mutate(client.id)} disabled={moveToProspecting.isPending} aria-label="Voltar para possiveis clientes"><UserPlus size={17} /> Possivel cliente</Button>}
                   <Button variant="ghost" size="icon" onClick={() => openClient(client)} aria-label="Editar cliente"><Edit3 size={17} /></Button>
                   <Button variant="danger" size="icon" onClick={() => setClientToDelete(client)} disabled={remove.isPending} aria-label="Excluir cliente"><Trash2 size={17} /></Button>
                 </div>
@@ -201,7 +212,7 @@ export default function ClientsPage({ status = "ACTIVE" }: ClientsPageProps) {
                   <td>{currency(Number(client.expectedValue ?? 0))}</td>
                   <td>
                     <div className="flex justify-end gap-1 pr-3">
-                      {isProspect ? <Button variant="outline" size="sm" onClick={() => activateClient.mutate(client.id)} disabled={activateClient.isPending} aria-label="Ativar cliente"><UserCheck size={17} /> Contrato fechado</Button> : <Button variant="outline" size="sm" onClick={() => moveToProspecting.mutate(client.id)} disabled={moveToProspecting.isPending} aria-label="Voltar para captacao"><UserPlus size={17} /> Captacao</Button>}
+                      {isProspect ? <><Button variant="outline" size="sm" onClick={() => moveToCapture.mutate(client.id)} disabled={moveToCapture.isPending} aria-label="Devolver para captacao"><UserPlus size={17} /> Captacao</Button><Button variant="outline" size="sm" onClick={() => activateClient.mutate(client.id)} disabled={activateClient.isPending} aria-label="Ativar cliente"><UserCheck size={17} /> Contrato fechado</Button></> : <Button variant="outline" size="sm" onClick={() => moveToProspecting.mutate(client.id)} disabled={moveToProspecting.isPending} aria-label="Voltar para possiveis clientes"><UserPlus size={17} /> Possivel cliente</Button>}
                       <Button variant="ghost" size="icon" onClick={() => openClient(client)} aria-label="Editar cliente"><Edit3 size={17} /></Button>
                       <Button variant="danger" size="icon" onClick={() => setClientToDelete(client)} disabled={remove.isPending} aria-label="Excluir cliente"><Trash2 size={17} /></Button>
                     </div>

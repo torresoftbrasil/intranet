@@ -150,6 +150,15 @@ export class ClientService {
 
   public async moveToProspecting(id: string, userId: string) {
     const client = await this.get(id, userId);
+    return this.moveClientToLead(client, userId, "PROSPECT", "moveToProspecting");
+  }
+
+  public async moveToCapture(id: string, userId: string) {
+    const client = await this.get(id, userId);
+    return this.moveClientToLead(client, userId, "INACTIVE", "moveToCapture");
+  }
+
+  private async moveClientToLead(client: Awaited<ReturnType<ClientService["get"]>>, userId: string, status: ClientStatus, source: string) {
     return prisma.$transaction(async (tx) => {
       const existingLead = client.document
         ? await tx.crmLead.findFirst({ where: { ownerId: userId, document: client.document, deletedAt: null, convertedAt: null } })
@@ -185,7 +194,7 @@ export class ClientService {
       const lead = existingLead
         ? await tx.crmLead.update({ where: { id: existingLead.id }, data: leadData })
         : await tx.crmLead.create({ data: leadData });
-      const updatedClient = await tx.client.update({ where: { id }, data: { status: "PROSPECT" } });
+      const updatedClient = await tx.client.update({ where: { id: client.id }, data: { status } });
       await tx.auditLog.create({
         data: {
           userId,
@@ -193,7 +202,7 @@ export class ClientService {
           entity: "Client",
           entityId: updatedClient.id,
           action: "UPDATED",
-          changes: { status: "PROSPECT", source: "moveToProspecting", leadId: lead.id }
+          changes: { status, source, leadId: lead.id }
         }
       });
       return lead;
