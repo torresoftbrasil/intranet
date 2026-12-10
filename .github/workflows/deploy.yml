@@ -28,7 +28,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/htasistemas/hta-intranet.git"
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/torresoftbrasil/intranet.git"
           git fetch origin master
           git checkout master
           git reset --hard origin/master
