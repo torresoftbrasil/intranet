@@ -23,18 +23,26 @@ jobs:
 
     steps:
       - name: Atualizar checkout de producao
-        working-directory: /home/srv/hta-intranet
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/torresoftbrasil/intranet.git"
-          git fetch origin master
-          git checkout master
-          git reset --hard origin/master
+          deploy_dir=/opt/torresoft/apps/intranet.source
+          mkdir -p "$deploy_dir"
+          if [ ! -d "$deploy_dir/.git" ]; then
+            git -C "$deploy_dir" init
+          fi
+          git -C "$deploy_dir" remote remove origin 2>/dev/null || true
+          git -C "$deploy_dir" remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/torresoftbrasil/intranet.git"
+          git -C "$deploy_dir" fetch origin master
+          git -C "$deploy_dir" checkout -B master origin/master
+          git -C "$deploy_dir" reset --hard origin/master
+          if [ ! -f "$deploy_dir/.env.production" ] && [ -f /opt/torresoft/apps/intranet.deploy/.env.production ]; then
+            cp /opt/torresoft/apps/intranet.deploy/.env.production "$deploy_dir/.env.production"
+          fi
 
       - name: Sincronizar configuracao SMTP protegida
-        working-directory: /home/srv/hta-intranet
+        working-directory: /opt/torresoft/apps/intranet.source
         env:
           APP_EMAIL_HABILITADO: ${{ secrets.APP_EMAIL_HABILITADO }}
           APP_EMAIL_REMETENTE: ${{ secrets.APP_EMAIL_REMETENTE }}
@@ -77,7 +85,7 @@ jobs:
           PY
 
       - name: Validar configuracao
-        working-directory: /home/srv/hta-intranet
+        working-directory: /opt/torresoft/apps/intranet.source
         run: |
           set -euo pipefail
           test -s .env.production
@@ -87,7 +95,7 @@ jobs:
             config --quiet
 
       - name: Remover stack temporario com nome Torresoft
-        working-directory: /home/srv/hta-intranet
+        working-directory: /opt/torresoft/apps/intranet.source
         run: |
           set -euo pipefail
           docker compose \
@@ -97,7 +105,7 @@ jobs:
             down --remove-orphans || true
 
       - name: Construir e atualizar servicos
-        working-directory: /home/srv/hta-intranet
+        working-directory: /opt/torresoft/apps/intranet.source
         env:
           APP_EMAIL_HABILITADO: ${{ secrets.APP_EMAIL_HABILITADO }}
           APP_EMAIL_REMETENTE: ${{ secrets.APP_EMAIL_REMETENTE }}
@@ -118,7 +126,7 @@ jobs:
             up -d --remove-orphans --wait --wait-timeout 180
 
       - name: Aplicar migrations
-        working-directory: /home/srv/hta-intranet
+        working-directory: /opt/torresoft/apps/intranet.source
         run: |
           set -euo pipefail
           docker compose \
