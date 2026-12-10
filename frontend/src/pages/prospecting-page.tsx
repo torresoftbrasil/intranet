@@ -228,6 +228,7 @@ export default function ProspectingPage() {
       refreshLists();
       void queryClient.invalidateQueries({ queryKey: ["clients"] });
       toast("Captacao movida para possiveis clientes.");
+      navigate("/possiveis-clientes");
     },
     onError: (error) => toast(error.message, "error")
   });
